@@ -8,12 +8,18 @@
     fi
     flutter/bin/flutter config --no-analytics --enable-web
     flutter/bin/flutter pub get
-    flutter/bin/flutter build web --release
+    flutter/bin/flutter build web --release --no-web-resources-cdn
+    node tool/gen_sw.mjs
   """
 
 # Yangi versiya chiqqanda brauzer eski kodni ushlab qolmasin
 [[headers]]
   for = "/index.html"
+  [headers.values]
+    Cache-Control = "no-cache"
+
+[[headers]]
+  for = "/sw.js"
   [headers.values]
     Cache-Control = "no-cache"
 

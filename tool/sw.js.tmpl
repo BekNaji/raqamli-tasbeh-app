@@ -1,0 +1,102 @@
+// Raqamli Tasbeh — oflayn ishlash uchun service worker.
+// Bu fayl tool/gen_sw.mjs tomonidan build/web/sw.js ga yoziladi (versiya va fayllar ro'yxati qo'yiladi).
+'use strict';
+
+const VERSION = '__VERSION__';
+const CACHE = 'tasbeh-' + VERSION; // ilova fayllari (har versiyada yangi)
+const FONTS = 'tasbeh-fonts'; // Google shriftlari (URL'lari o'zgarmas, versiyalar orasida saqlanadi)
+const CORE = __CORE__;
+const FONT_HOSTS = ['fonts.gstatic.com', 'fonts.googleapis.com'];
+
+const scopeUrl = (path) => new URL(path, self.registration.scope).href;
+const isFont = (url) => FONT_HOSTS.includes(new URL(url).hostname);
+
+self.addEventListener('install', (event) => {
+  event.waitUntil(
+    (async () => {
+      const names = await caches.keys();
+      const old = names.filter((n) => n.startsWith('tasbeh-') && n !== CACHE && n !== FONTS);
+      // Yangilanishda HTTP keshidan eski fayl olinmasin; birinchi o'rnatishda esa qayta yuklamaymiz
+      const mode = old.length ? 'reload' : 'default';
+      const urls = CORE.map(scopeUrl);
+      // Oldingi versiya ishlatgan grafika dvigateli fayllari ham yangisiga olinadi
+      for (const name of old) {
+        for (const req of await (await caches.open(name)).keys()) {
+          if (req.url.includes('/canvaskit/') && !urls.includes(req.url)) urls.push(req.url);
+        }
+      }
+      const cache = await caches.open(CACHE);
+      await cache.addAll(urls.map((u) => new Request(u, { cache: mode })));
+      await self.skipWaiting();
+    })(),
+  );
+});
+
+self.addEventListener('activate', (event) => {
+  event.waitUntil(
+    (async () => {
+      for (const name of await caches.keys()) {
+        if (name.startsWith('tasbeh-') && name !== CACHE && name !== FONTS) await caches.delete(name);
+      }
+      await self.clients.claim();
+    })(),
+  );
+});
+
+async function store(request, response) {
+  if (!response || !response.ok) return;
+  const cache = await caches.open(isFont(request.url) ? FONTS : CACHE);
+  await cache.put(request, response);
+}
+
+async function cacheFirst(request) {
+  const hit = await caches.match(request, { ignoreSearch: true });
+  if (hit) return hit;
+  const response = await fetch(request);
+  store(request, response.clone());
+  return response;
+}
+
+async function networkFirstPage(request) {
+  try {
+    const response = await fetch(request);
+    store(new Request(scopeUrl('index.html')), response.clone());
+    return response;
+  } catch (e) {
+    return (await caches.match(scopeUrl('index.html'))) || (await caches.match(scopeUrl('./'))) || Response.error();
+  }
+}
+
+self.addEventListener('fetch', (event) => {
+  const req = event.request;
+  if (req.method !== 'GET') return;
+  const url = new URL(req.url);
+  const sameOrigin = url.origin === self.location.origin;
+  if (!sameOrigin && !isFont(req.url)) return;
+  if (sameOrigin && url.pathname.endsWith('/sw.js')) return;
+  // Sahifaning o'zi: internet bo'lsa yangisi (yangilanishlar tez yetadi), bo'lmasa keshdagisi
+  event.respondWith(req.mode === 'navigate' ? networkFirstPage(req) : cacheFirst(req));
+});
+
+// Sahifa service worker'dan oldin yuklab olgan fayllar (dvigatel, shriftlar) ro'yxatini yuboradi
+self.addEventListener('message', (event) => {
+  const data = event.data || {};
+  if (data.type !== 'cache-urls' || !Array.isArray(data.urls)) return;
+  event.waitUntil(
+    Promise.all(
+      data.urls.map(async (u) => {
+        try {
+          const url = new URL(u);
+          const sameOrigin = url.origin === self.location.origin;
+          if (!sameOrigin && !isFont(u)) return;
+          if (sameOrigin && (url.pathname.endsWith('/sw.js') || url.pathname.endsWith('.map'))) return;
+          if (await caches.match(u, { ignoreSearch: true })) return;
+          const req = new Request(u, sameOrigin ? {} : { mode: 'cors', credentials: 'omit' });
+          await store(req, await fetch(req));
+        } catch (e) {
+          // tarmoq xatosi — keyingi safar qayta uriniladi
+        }
+      }),
+    ),
+  );
+});
