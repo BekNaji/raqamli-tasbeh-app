@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
+import '../../l10n/strings.dart';
 import '../../state/app_controller.dart';
 import '../../state/progress.dart';
 import '../widgets/common.dart';
@@ -17,16 +18,17 @@ class NotebooksScreen extends StatelessWidget {
     final app = context.watch<AppController>();
     final active = app.activeNotebook?.id;
     final scheme = Theme.of(context).colorScheme;
+    final s = S.of(context);
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Daftarlar')),
+      appBar: AppBar(title: Text(s.tabNotebooks)),
       floatingActionButton: FloatingActionButton(
-        tooltip: 'Yangi daftar',
+        tooltip: s.newNotebook,
         onPressed: () => openNotebookForm(context),
         child: const Icon(Icons.add),
       ),
       body: app.notebooks.isEmpty
-          ? const Center(child: Text("Daftar yo'q. + tugmasi bilan yarating"))
+          ? Center(child: Text(s.notebooksEmpty))
           : ListView.separated(
               padding: const EdgeInsets.fromLTRB(16, 8, 16, 96),
               itemCount: app.notebooks.length,
@@ -57,23 +59,23 @@ class NotebooksScreen extends StatelessWidget {
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
                                     Text(n.name, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 16)),
-                                    Text(
-                                      app.dhikrById(n.dhikrId)?.titleUz ?? '',
-                                      style: TextStyle(color: scheme.onSurfaceVariant),
-                                    ),
+                                    Text(switch (app.dhikrById(n.dhikrId)) {
+                                      final d? => s.dhikrName(d),
+                                      null => '',
+                                    }, style: TextStyle(color: scheme.onSurfaceVariant)),
                                   ],
                                 ),
                               ),
                               IconButton(
-                                tooltip: 'Tahrirlash',
+                                tooltip: s.edit,
                                 icon: const Icon(Icons.edit_outlined),
                                 onPressed: () => openNotebookForm(context, notebook: n),
                               ),
                               IconButton(
-                                tooltip: "O'chirish",
+                                tooltip: s.delete,
                                 icon: const Icon(Icons.delete_outline),
                                 onPressed: () async {
-                                  if (await confirm(context, '"${n.name}" daftari o\'chirilsinmi?', ok: "O'chirish")) {
+                                  if (await confirm(context, s.deleteNotebookConfirm(n.name), ok: s.delete)) {
                                     await app.removeNotebook(n.id);
                                   }
                                 },

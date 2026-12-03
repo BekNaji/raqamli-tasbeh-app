@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
+import '../../l10n/strings.dart';
 import '../../data/models.dart';
 import '../../state/app_controller.dart';
 
@@ -29,17 +30,19 @@ class _StatsScreenState extends State<StatsScreen> {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
+    final s = S.of(context);
+    final app = context.read<AppController>();
     return Scaffold(
-      appBar: AppBar(title: const Text('Statistika')),
+      appBar: AppBar(title: Text(s.tabStats)),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
         children: [
           SegmentedButton<StatPeriod>(
             showSelectedIcon: false,
-            segments: [for (final p in StatPeriod.values) ButtonSegment(value: p, label: Text(p.label))],
+            segments: [for (final p in StatPeriod.values) ButtonSegment(value: p, label: Text(s.period(p)))],
             selected: {_period},
-            onSelectionChanged: (s) {
-              _period = s.first;
+            onSelectionChanged: (sel) {
+              _period = sel.first;
               _load();
             },
           ),
@@ -48,16 +51,19 @@ class _StatsScreenState extends State<StatsScreen> {
             future: _future,
             builder: (context, snap) {
               if (snap.connectionState != ConnectionState.done) {
-                return const Padding(padding: EdgeInsets.all(32), child: Center(child: CircularProgressIndicator()));
+                return const Padding(
+                  padding: EdgeInsets.all(32),
+                  child: Center(child: CircularProgressIndicator()),
+                );
               }
               final items = snap.data ?? const [];
               if (items.isEmpty) {
-                return const Padding(
-                  padding: EdgeInsets.all(32),
-                  child: Center(child: Text("Bu davrda zikr yo'q")),
+                return Padding(
+                  padding: const EdgeInsets.all(32),
+                  child: Center(child: Text(s.statsEmpty)),
                 );
               }
-              final total = items.fold<int>(0, (s, i) => s + i.total);
+              final total = items.fold<int>(0, (sum, i) => sum + i.total);
               final maxV = items.first.total;
               return Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -68,7 +74,7 @@ class _StatsScreenState extends State<StatsScreen> {
                       padding: const EdgeInsets.all(20),
                       child: Column(
                         children: [
-                          Text('Jami', style: TextStyle(color: scheme.onPrimaryContainer)),
+                          Text(s.totalLabel, style: TextStyle(color: scheme.onPrimaryContainer)),
                           Text(
                             '$total',
                             style: TextStyle(
@@ -90,7 +96,12 @@ class _StatsScreenState extends State<StatsScreen> {
                         children: [
                           Row(
                             children: [
-                              Expanded(child: Text(i.title)),
+                              Expanded(
+                                child: Text(switch (app.dhikrById(i.dhikrId)) {
+                                  final d? => s.dhikrName(d),
+                                  null => i.title,
+                                }),
+                              ),
                               Text('${i.total}', style: const TextStyle(fontWeight: FontWeight.w700)),
                             ],
                           ),

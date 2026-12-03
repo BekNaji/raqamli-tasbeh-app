@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
+import '../../l10n/strings.dart';
 import '../../data/models.dart';
 import '../../state/app_controller.dart';
 import '../theme.dart';
@@ -11,18 +12,13 @@ class DhikrsScreen extends StatelessWidget {
   const DhikrsScreen({super.key});
 
   Future<void> _remove(BuildContext context, AppController app, Dhikr d) async {
+    final s = S.of(context);
     final used = app.usedCount(d.id);
     if (used > 0) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text("Bu zikr $used ta daftarda ishlatilmoqda. Avval daftarlarni o'chiring yoki o'zgartiring.")),
-      );
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(s.dhikrInUse(used))));
       return;
     }
-    final ok = await confirm(
-      context,
-      '"${d.titleUz}" zikri o\'chirilsinmi? Statistikadagi eski sanoqlar saqlanib qoladi.',
-      ok: "O'chirish",
-    );
+    final ok = await confirm(context, s.deleteDhikrConfirm(s.dhikrName(d)), ok: s.delete);
     if (ok) await app.removeDhikr(d.id);
   }
 
@@ -30,12 +26,13 @@ class DhikrsScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final app = context.watch<AppController>();
     final scheme = Theme.of(context).colorScheme;
+    final s = S.of(context);
     final dhikrs = app.dhikrs;
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Zikrlar')),
+      appBar: AppBar(title: Text(s.dhikrs)),
       floatingActionButton: FloatingActionButton(
-        tooltip: 'Yangi zikr',
+        tooltip: s.newDhikr,
         onPressed: () => openDhikrForm(context),
         child: const Icon(Icons.add),
       ),
@@ -54,24 +51,24 @@ class DhikrsScreen extends StatelessWidget {
                   Row(
                     children: [
                       Expanded(
-                        child: Text(d.titleUz, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 16)),
+                        child: Text(s.dhikrName(d), style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 16)),
                       ),
                       if (d.builtin)
                         Padding(
                           padding: const EdgeInsets.all(12),
                           child: Tooltip(
-                            message: 'Tayyor zikr',
+                            message: s.builtinDhikr,
                             child: Icon(Icons.lock_outline, size: 18, color: scheme.onSurfaceVariant),
                           ),
                         )
                       else ...[
                         IconButton(
-                          tooltip: 'Tahrirlash',
+                          tooltip: s.edit,
                           icon: const Icon(Icons.edit_outlined),
                           onPressed: () => openDhikrForm(context, dhikr: d),
                         ),
                         IconButton(
-                          tooltip: "O'chirish",
+                          tooltip: s.delete,
                           icon: const Icon(Icons.delete_outline),
                           onPressed: () => _remove(context, app, d),
                         ),
@@ -89,8 +86,8 @@ class DhikrsScreen extends StatelessWidget {
                       ),
                     ),
                   if (d.titleR.isNotEmpty) Text(d.titleR, style: TextStyle(color: scheme.primary)),
-                  if (d.meaning.isNotEmpty)
-                    Text(d.meaning, style: TextStyle(color: scheme.onSurfaceVariant, fontSize: 13)),
+                  if (s.dhikrMeaning(d).isNotEmpty)
+                    Text(s.dhikrMeaning(d), style: TextStyle(color: scheme.onSurfaceVariant, fontSize: 13)),
                 ],
               ),
             ),

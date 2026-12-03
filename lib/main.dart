@@ -3,9 +3,11 @@ import 'package:provider/provider.dart';
 
 import 'data/hive_repository.dart';
 import 'data/models.dart';
+import 'l10n/strings.dart';
 import 'services/feedback.dart';
 import 'state/app_controller.dart';
 import 'ui/home_shell.dart';
+import 'ui/screens/language_screen.dart';
 import 'ui/theme.dart';
 
 void main() {
@@ -64,10 +66,7 @@ class SplashView extends StatelessWidget {
               Image.asset('assets/images/splash.png', width: 120, height: 120),
               const SizedBox(height: 28),
               if (error == null)
-                const SizedBox.square(
-                  dimension: 28,
-                  child: CircularProgressIndicator(strokeWidth: 3, color: cream),
-                )
+                const SizedBox.square(dimension: 28, child: CircularProgressIndicator(strokeWidth: 3, color: cream))
               else
                 Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 32),
@@ -94,22 +93,32 @@ class TasbehApp extends StatelessWidget {
   Widget build(BuildContext context) {
     return ChangeNotifierProvider.value(
       value: controller,
-      // Faqat mavzu o'zgarganda MaterialApp qayta quriladi
-      child: Selector<AppController, ThemeChoice>(
-        selector: (_, app) => app.settings.theme,
-        builder: (context, theme, child) => MaterialApp(
-          title: 'Raqamli Tasbeh',
-          debugShowCheckedModeBanner: false,
-          theme: buildTheme(Brightness.light),
-          darkTheme: buildTheme(Brightness.dark),
-          themeMode: switch (theme) {
-            ThemeChoice.system => ThemeMode.system,
-            ThemeChoice.light => ThemeMode.light,
-            ThemeChoice.dark => ThemeMode.dark,
-          },
-          home: child,
-        ),
-        child: const HomeShell(),
+      // Faqat mavzu yoki til o'zgarganda MaterialApp qayta quriladi
+      child: Selector<AppController, (ThemeChoice, AppLang?)>(
+        selector: (_, app) => (app.settings.theme, app.settings.language),
+        builder: (context, sel, _) {
+          final (theme, lang) = sel;
+          final effective = lang ?? AppLang.uz;
+          return S.scope(
+            lang: effective,
+            child: MaterialApp(
+              title: S(effective).appName,
+              debugShowCheckedModeBanner: false,
+              locale: Locale(effective.code),
+              supportedLocales: const [Locale('uz'), Locale('ru'), Locale('en')],
+              localizationsDelegates: GlobalMaterialLocalizations.delegates,
+              theme: buildTheme(Brightness.light),
+              darkTheme: buildTheme(Brightness.dark),
+              themeMode: switch (theme) {
+                ThemeChoice.system => ThemeMode.system,
+                ThemeChoice.light => ThemeMode.light,
+                ThemeChoice.dark => ThemeMode.dark,
+              },
+              // Birinchi ishga tushirishda til so'raladi, keyin saqlanadi va boshqa so'ralmaydi
+              home: lang == null ? const LanguageScreen() : const HomeShell(),
+            ),
+          );
+        },
       ),
     );
   }

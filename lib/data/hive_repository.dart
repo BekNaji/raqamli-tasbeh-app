@@ -40,11 +40,11 @@ class HiveRepository implements TasbehRepository {
   }
 
   static Map<String, Object?> _dhikrMap(DhikrDraft d) => {
-        'title_uz': d.titleUz.trim(),
-        'title_ar': d.titleAr.trim(),
-        'title_r': d.titleR.trim(),
-        'meaning': d.meaning.trim(),
-      };
+    'title_uz': d.titleUz.trim(),
+    'title_ar': d.titleAr.trim(),
+    'title_r': d.titleR.trim(),
+    'meaning': d.meaning.trim(),
+  };
 
   static Map<String, Object?> _row(dynamic key, Map value) => {...Map<String, Object?>.from(value), 'id': key as int};
 
@@ -76,20 +76,20 @@ class HiveRepository implements TasbehRepository {
   // ---------- Daftarlar ----------
   @override
   Future<List<Notebook>> notebooks() async => [
-        for (final k in _notebooks.keys)
-          if (_notebooks.get(k)!['is_deleted'] != 1) Notebook.fromRow(_row(k, _notebooks.get(k)!)),
-      ];
+    for (final k in _notebooks.keys)
+      if (_notebooks.get(k)!['is_deleted'] != 1) Notebook.fromRow(_row(k, _notebooks.get(k)!)),
+  ];
 
   @override
   Future<int> addNotebook(NotebookDraft n) => _notebooks.add({
-        'dhikr_id': n.dhikrId,
-        'name': n.name.trim(),
-        'target': n.target,
-        'count': 0,
-        'is_deleted': 0,
-        'created_at': _now,
-        'updated_at': _now,
-      });
+    'dhikr_id': n.dhikrId,
+    'name': n.name.trim(),
+    'target': n.target,
+    'count': 0,
+    'is_deleted': 0,
+    'created_at': _now,
+    'updated_at': _now,
+  });
 
   Future<void> _patchNotebook(int id, Map<String, Object?> Function(Map cur) patch) async {
     final cur = _notebooks.get(id);

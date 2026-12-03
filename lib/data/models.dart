@@ -19,24 +19,24 @@ class Dhikr {
   final bool deleted; // yumshoq o'chirish: statistika saqlanadi
 
   factory Dhikr.fromRow(Map<String, Object?> r) => Dhikr(
-        id: r['id'] as int,
-        titleUz: r['title_uz'] as String,
-        titleAr: r['title_ar'] as String? ?? '',
-        titleR: r['title_r'] as String? ?? '',
-        meaning: r['meaning'] as String? ?? '',
-        builtin: (r['builtin'] as int? ?? 0) == 1,
-        deleted: (r['is_deleted'] as int? ?? 0) == 1,
-      );
+    id: r['id'] as int,
+    titleUz: r['title_uz'] as String,
+    titleAr: r['title_ar'] as String? ?? '',
+    titleR: r['title_r'] as String? ?? '',
+    meaning: r['meaning'] as String? ?? '',
+    builtin: (r['builtin'] as int? ?? 0) == 1,
+    deleted: (r['is_deleted'] as int? ?? 0) == 1,
+  );
 
   Dhikr copyWith({String? titleUz, String? titleAr, String? titleR, String? meaning, bool? deleted}) => Dhikr(
-        id: id,
-        titleUz: titleUz ?? this.titleUz,
-        titleAr: titleAr ?? this.titleAr,
-        titleR: titleR ?? this.titleR,
-        meaning: meaning ?? this.meaning,
-        builtin: builtin,
-        deleted: deleted ?? this.deleted,
-      );
+    id: id,
+    titleUz: titleUz ?? this.titleUz,
+    titleAr: titleAr ?? this.titleAr,
+    titleR: titleR ?? this.titleR,
+    meaning: meaning ?? this.meaning,
+    builtin: builtin,
+    deleted: deleted ?? this.deleted,
+  );
 }
 
 /// Formadan keladigan zikr ma'lumoti (id hali yo'q).
@@ -51,13 +51,7 @@ class DhikrDraft {
 
 /// Daftar: tanlangan zikr bo'yicha maqsadli hisoblagich.
 class Notebook {
-  const Notebook({
-    required this.id,
-    required this.dhikrId,
-    required this.name,
-    required this.target,
-    this.count = 0,
-  });
+  const Notebook({required this.id, required this.dhikrId, required this.name, required this.target, this.count = 0});
 
   final int id;
   final int dhikrId;
@@ -66,20 +60,20 @@ class Notebook {
   final int count;
 
   factory Notebook.fromRow(Map<String, Object?> r) => Notebook(
-        id: r['id'] as int,
-        dhikrId: r['dhikr_id'] as int,
-        name: r['name'] as String,
-        target: r['target'] as int,
-        count: r['count'] as int,
-      );
+    id: r['id'] as int,
+    dhikrId: r['dhikr_id'] as int,
+    name: r['name'] as String,
+    target: r['target'] as int,
+    count: r['count'] as int,
+  );
 
   Notebook copyWith({int? dhikrId, String? name, int? target, int? count}) => Notebook(
-        id: id,
-        dhikrId: dhikrId ?? this.dhikrId,
-        name: name ?? this.name,
-        target: target ?? this.target,
-        count: count ?? this.count,
-      );
+    id: id,
+    dhikrId: dhikrId ?? this.dhikrId,
+    name: name ?? this.name,
+    target: target ?? this.target,
+    count: count ?? this.count,
+  );
 }
 
 class NotebookDraft {
@@ -102,6 +96,25 @@ enum SoundType {
   static SoundType parse(Object? v) => values.firstWhere((t) => t.name == v, orElse: () => wood);
 }
 
+/// Ilova tili. [code] — Material vidjetlari uchun locale.
+enum AppLang {
+  uz("O'zbekcha", 'uz'),
+  uzCyrl('Ўзбекча', 'uz'),
+  ru('Русский', 'ru'),
+  en('English', 'en');
+
+  const AppLang(this.label, this.code);
+  final String label; // tilning o'z nomi
+  final String code;
+
+  static AppLang? parse(Object? v) {
+    for (final l in values) {
+      if (l.name == v) return l;
+    }
+    return null;
+  }
+}
+
 /// Ilova mavzusi: tizimga ergashadi yoki doim yorug' / qorong'i.
 enum ThemeChoice {
   system('Tizim'),
@@ -121,6 +134,7 @@ class AppSettings {
     this.haptic = true,
     this.soundType = SoundType.wood,
     this.theme = ThemeChoice.system,
+    this.language,
     this.activeNotebookId,
   });
 
@@ -129,6 +143,7 @@ class AppSettings {
   final bool haptic;
   final SoundType soundType;
   final ThemeChoice theme;
+  final AppLang? language; // null — hali tanlanmagan (birinchi ishga tushirish)
   final int? activeNotebookId;
 
   AppSettings copyWith({
@@ -137,34 +152,37 @@ class AppSettings {
     bool? haptic,
     SoundType? soundType,
     ThemeChoice? theme,
+    AppLang? language,
     int? Function()? activeNotebookId, // null ni ham berish uchun funksiya
-  }) =>
-      AppSettings(
-        reading: reading ?? this.reading,
-        sound: sound ?? this.sound,
-        haptic: haptic ?? this.haptic,
-        soundType: soundType ?? this.soundType,
-        theme: theme ?? this.theme,
-        activeNotebookId: activeNotebookId != null ? activeNotebookId() : this.activeNotebookId,
-      );
+  }) => AppSettings(
+    reading: reading ?? this.reading,
+    sound: sound ?? this.sound,
+    haptic: haptic ?? this.haptic,
+    soundType: soundType ?? this.soundType,
+    theme: theme ?? this.theme,
+    language: language ?? this.language,
+    activeNotebookId: activeNotebookId != null ? activeNotebookId() : this.activeNotebookId,
+  );
 
   Map<String, Object?> toJson() => {
-        'reading': reading,
-        'sound': sound,
-        'haptic': haptic,
-        'sound_type': soundType.name,
-        'theme': theme.name,
-        'active_notebook_id': activeNotebookId,
-      };
+    'reading': reading,
+    'sound': sound,
+    'haptic': haptic,
+    'sound_type': soundType.name,
+    'theme': theme.name,
+    'language': language?.name,
+    'active_notebook_id': activeNotebookId,
+  };
 
   factory AppSettings.fromJson(Map<String, Object?> j) => AppSettings(
-        reading: j['reading'] as bool? ?? true,
-        sound: j['sound'] as bool? ?? true,
-        haptic: j['haptic'] as bool? ?? true,
-        soundType: SoundType.parse(j['sound_type']),
-        theme: ThemeChoice.parse(j['theme']),
-        activeNotebookId: j['active_notebook_id'] as int?,
-      );
+    reading: j['reading'] as bool? ?? true,
+    sound: j['sound'] as bool? ?? true,
+    haptic: j['haptic'] as bool? ?? true,
+    soundType: SoundType.parse(j['sound_type']),
+    theme: ThemeChoice.parse(j['theme']),
+    language: AppLang.parse(j['language']),
+    activeNotebookId: j['active_notebook_id'] as int?,
+  );
 }
 
 /// Bir nechta bosishni bazaga yozish uchun: qaysi daftar, qaysi zikr, qaysi kun.

@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
+import '../../l10n/strings.dart';
 import '../../data/models.dart';
 import '../../state/app_controller.dart';
 import 'common.dart';
@@ -9,7 +10,7 @@ import 'common.dart';
 Future<void> openNotebookForm(BuildContext context, {Notebook? notebook}) {
   return showSheet(
     context,
-    title: notebook == null ? 'Yangi daftar' : 'Daftarni tahrirlash',
+    title: notebook == null ? S.of(context).newNotebook : S.of(context).editNotebook,
     child: NotebookForm(notebook: notebook),
   );
 }
@@ -56,7 +57,7 @@ class _NotebookFormState extends State<NotebookForm> {
     final target = _targetValue;
     if (dhikr == null || target == null) return;
     setState(() => _saving = true);
-    final name = _name.text.trim().isEmpty ? dhikr.titleUz : _name.text.trim();
+    final name = _name.text.trim().isEmpty ? S.of(context).dhikrName(dhikr) : _name.text.trim();
     final draft = NotebookDraft(dhikrId: dhikr.id, name: name, target: target);
     final nb = widget.notebook;
     if (nb == null) {
@@ -70,6 +71,7 @@ class _NotebookFormState extends State<NotebookForm> {
   @override
   Widget build(BuildContext context) {
     final app = context.watch<AppController>();
+    final s = S.of(context);
     final dhikrs = app.dhikrs;
     // Tahrirlanayotgan daftarning zikri keyin o'chirilgan bo'lsa ham ro'yxatda ko'rinsin
     final current = _dhikrId == null ? null : app.dhikrById(_dhikrId!);
@@ -82,15 +84,19 @@ class _NotebookFormState extends State<NotebookForm> {
         TextField(
           controller: _name,
           textCapitalization: TextCapitalization.sentences,
-          decoration: const InputDecoration(labelText: 'Nomi', hintText: "Bo'sh qolsa — zikr nomi"),
+          decoration: InputDecoration(labelText: s.name, hintText: s.nameHint),
         ),
         const SizedBox(height: 16),
         DropdownButtonFormField<int>(
           initialValue: _dhikrId,
           isExpanded: true,
-          decoration: const InputDecoration(labelText: 'Zikr'),
+          decoration: InputDecoration(labelText: s.dhikr),
           items: [
-            for (final d in options) DropdownMenuItem(value: d.id, child: Text(d.titleUz, overflow: TextOverflow.ellipsis)),
+            for (final d in options)
+              DropdownMenuItem(
+                value: d.id,
+                child: Text(s.dhikrName(d), overflow: TextOverflow.ellipsis),
+              ),
           ],
           onChanged: (v) => setState(() => _dhikrId = v),
         ),
@@ -98,7 +104,7 @@ class _NotebookFormState extends State<NotebookForm> {
         TextField(
           controller: _target,
           keyboardType: TextInputType.number,
-          decoration: const InputDecoration(labelText: 'Maqsad (soni)'),
+          decoration: InputDecoration(labelText: s.targetCount),
           onChanged: (_) => setState(() {}),
         ),
         const SizedBox(height: 8),
@@ -116,7 +122,7 @@ class _NotebookFormState extends State<NotebookForm> {
         const SizedBox(height: 20),
         FilledButton(
           onPressed: _saving || _dhikrId == null || _targetValue == null ? null : _save,
-          child: const Text('Saqlash'),
+          child: Text(s.save),
         ),
       ],
     );

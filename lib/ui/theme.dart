@@ -22,8 +22,5 @@ ThemeData buildTheme(Brightness brightness) {
 }
 
 /// Arabcha matn uslubi (tizimdagi arab shrifti ishlatiladi).
-TextStyle arabicStyle(BuildContext context, double size) => TextStyle(
-      fontSize: size,
-      height: 1.6,
-      color: Theme.of(context).colorScheme.onSurface,
-    );
+TextStyle arabicStyle(BuildContext context, double size) =>
+    TextStyle(fontSize: size, height: 1.6, color: Theme.of(context).colorScheme.onSurface);

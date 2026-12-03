@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
+import '../l10n/strings.dart';
 import '../state/app_controller.dart';
 import 'screens/notebooks_screen.dart';
 import 'screens/settings_screen.dart';
@@ -39,9 +40,14 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
   Widget build(BuildContext context) {
     final app = context.watch<AppController>();
     if (app.error != null) {
-      return Scaffold(body: Center(child: Padding(padding: const EdgeInsets.all(24), child: Text(app.error!))));
+      return Scaffold(
+        body: Center(
+          child: Padding(padding: const EdgeInsets.all(24), child: Text(app.error!)),
+        ),
+      );
     }
     if (!app.ready) return const Scaffold(body: Center(child: CircularProgressIndicator()));
+    final s = S.of(context);
 
     return Scaffold(
       body: SafeArea(
@@ -58,11 +64,11 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
       bottomNavigationBar: NavigationBar(
         selectedIndex: _tab,
         onDestinationSelected: (i) => setState(() => _tab = i),
-        destinations: const [
-          NavigationDestination(icon: Icon(Icons.radio_button_checked), label: 'Tasbeh'),
-          NavigationDestination(icon: Icon(Icons.menu_book_outlined), label: 'Daftarlar'),
-          NavigationDestination(icon: Icon(Icons.bar_chart), label: 'Statistika'),
-          NavigationDestination(icon: Icon(Icons.settings_outlined), label: 'Sozlamalar'),
+        destinations: [
+          NavigationDestination(icon: const Icon(Icons.radio_button_checked), label: s.tabTasbeh),
+          NavigationDestination(icon: const Icon(Icons.menu_book_outlined), label: s.tabNotebooks),
+          NavigationDestination(icon: const Icon(Icons.bar_chart), label: s.tabStats),
+          NavigationDestination(icon: const Icon(Icons.settings_outlined), label: s.tabSettings),
         ],
       ),
     );

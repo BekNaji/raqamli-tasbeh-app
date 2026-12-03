@@ -119,10 +119,12 @@ void main() {
     final app = controller();
     await app.init();
     await app.setSoundType(SoundType.bowl);
-    await app.updateSettings((s) => s.copyWith(haptic: false, theme: ThemeChoice.dark));
+    expect(app.settings.language, isNull); // birinchi ishga tushirishda til so'raladi
+    await app.updateSettings((s) => s.copyWith(haptic: false, theme: ThemeChoice.dark, language: AppLang.ru));
     final loaded = await repo.loadSettings();
     expect(loaded.soundType, SoundType.bowl);
     expect(loaded.haptic, isFalse);
     expect(loaded.theme, ThemeChoice.dark);
+    expect(loaded.language, AppLang.ru);
   });
 }

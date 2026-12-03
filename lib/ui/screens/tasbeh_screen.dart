@@ -3,6 +3,7 @@ import 'dart:math';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
+import '../../l10n/strings.dart';
 import '../../data/models.dart';
 import '../../state/app_controller.dart';
 import '../../state/progress.dart';
@@ -80,6 +81,7 @@ class _TasbehScreenState extends State<TasbehScreen> with TickerProviderStateMix
     final dhikr = app.dhikrById(nb.dhikrId);
     final p = progressOf(nb);
     final scheme = Theme.of(context).colorScheme;
+    final s = S.of(context);
 
     return Column(
       children: [
@@ -89,7 +91,7 @@ class _TasbehScreenState extends State<TasbehScreen> with TickerProviderStateMix
         Expanded(
           child: Semantics(
             button: true,
-            label: 'Sanash',
+            label: s.countAction,
             child: GestureDetector(
               behavior: HitTestBehavior.opaque,
               onTapDown: (_) => _tap(app),
@@ -136,17 +138,17 @@ class _TasbehScreenState extends State<TasbehScreen> with TickerProviderStateMix
           padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
           child: Row(
             children: [
-              Text('Aylana: ${p.laps}', style: TextStyle(color: scheme.onSurfaceVariant)),
+              Text(s.laps(p.laps), style: TextStyle(color: scheme.onSurfaceVariant)),
               const Spacer(),
-              Text('Jami: ${nb.count}', style: TextStyle(color: scheme.onSurfaceVariant)),
+              Text(s.total(nb.count), style: TextStyle(color: scheme.onSurfaceVariant)),
               const SizedBox(width: 8),
               IconButton(
-                tooltip: 'Nolga tushirish',
+                tooltip: s.reset,
                 icon: const Icon(Icons.restart_alt),
                 onPressed: nb.count == 0
                     ? null
                     : () async {
-                        if (await confirm(context, '"${nb.name}" sanog\'i nolga tushirilsinmi?')) {
+                        if (await confirm(context, s.resetConfirm(nb.name))) {
                           await app.resetNotebook(nb.id);
                         }
                       },
@@ -170,7 +172,7 @@ class _NotebookPicker extends StatelessWidget {
     final text = Theme.of(context).textTheme;
     return InkWell(
       borderRadius: BorderRadius.circular(16),
-      onTap: () => showSheet(context, title: 'Daftarni tanlang', child: const _PickerList()),
+      onTap: () => showSheet(context, title: S.of(context).chooseNotebook, child: const _PickerList()),
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
         child: Row(
@@ -180,7 +182,7 @@ class _NotebookPicker extends StatelessWidget {
               child: Column(
                 children: [
                   Text(notebook.name, style: text.titleMedium, overflow: TextOverflow.ellipsis),
-                  Text('Maqsad: ${notebook.target}', style: text.bodySmall),
+                  Text(S.of(context).target(notebook.target), style: text.bodySmall),
                 ],
               ),
             ),
@@ -208,7 +210,12 @@ class _PickerList extends StatelessWidget {
             contentPadding: EdgeInsets.zero,
             selected: n.id == active,
             title: Text(n.name),
-            subtitle: Text('${app.dhikrById(n.dhikrId)?.titleUz ?? ''} · ${progressOf(n).current} / ${n.target}'),
+            subtitle: Text(
+              '${switch (app.dhikrById(n.dhikrId)) {
+                final d? => S.of(context).dhikrName(d),
+                null => '',
+              }} · ${progressOf(n).current} / ${n.target}',
+            ),
             trailing: n.id == active ? const Icon(Icons.check) : null,
             onTap: () {
               app.setActive(n.id);
@@ -218,7 +225,7 @@ class _PickerList extends StatelessWidget {
         const SizedBox(height: 8),
         OutlinedButton.icon(
           icon: const Icon(Icons.add),
-          label: const Text('Yangi daftar'),
+          label: Text(S.of(context).newNotebook),
           onPressed: () {
             Navigator.pop(context);
             openNotebookForm(context);
@@ -244,7 +251,7 @@ class _DhikrHeader extends StatelessWidget {
       child: Column(
         children: [
           Text(
-            hasAr ? dhikr.titleAr : dhikr.titleUz,
+            hasAr ? dhikr.titleAr : S.of(context).dhikrName(dhikr),
             textAlign: TextAlign.center,
             textDirection: hasAr ? TextDirection.rtl : null,
             style: arabicStyle(context, hasAr ? 34 : 28),
@@ -255,11 +262,11 @@ class _DhikrHeader extends StatelessWidget {
               textAlign: TextAlign.center,
               style: TextStyle(fontSize: 18, fontWeight: FontWeight.w600, color: scheme.primary),
             ),
-          if (dhikr.meaning.isNotEmpty)
+          if (S.of(context).dhikrMeaning(dhikr).isNotEmpty)
             Padding(
               padding: const EdgeInsets.only(top: 4),
               child: Text(
-                dhikr.meaning,
+                S.of(context).dhikrMeaning(dhikr),
                 textAlign: TextAlign.center,
                 style: TextStyle(color: scheme.onSurfaceVariant),
               ),
@@ -449,11 +456,15 @@ class _Empty extends StatelessWidget {
           children: [
             Image.asset('assets/images/logo.png', width: 96, height: 96),
             const SizedBox(height: 16),
-            const Text("Hali daftar yo'q", style: TextStyle(fontSize: 18, fontWeight: FontWeight.w600)),
+            Text(S.of(context).noNotebookTitle, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w600)),
             const SizedBox(height: 4),
-            const Text('Zikr va maqsadni tanlab, birinchi daftaringizni yarating', textAlign: TextAlign.center),
+            Text(S.of(context).noNotebookHint, textAlign: TextAlign.center),
             const SizedBox(height: 20),
-            FilledButton.icon(onPressed: onCreate, icon: const Icon(Icons.add), label: const Text('Daftar yaratish')),
+            FilledButton.icon(
+              onPressed: onCreate,
+              icon: const Icon(Icons.add),
+              label: Text(S.of(context).createNotebook),
+            ),
           ],
         ),
       ),

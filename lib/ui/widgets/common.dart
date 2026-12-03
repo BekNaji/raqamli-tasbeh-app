@@ -1,5 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../l10n/strings.dart';
+
 Future<T?> showSheet<T>(BuildContext context, {required String title, required Widget child}) {
   return showModalBottomSheet<T>(
     context: context,
@@ -22,14 +24,15 @@ Future<T?> showSheet<T>(BuildContext context, {required String title, required W
   );
 }
 
-Future<bool> confirm(BuildContext context, String message, {String ok = 'Ha'}) async {
+Future<bool> confirm(BuildContext context, String message, {String? ok}) async {
+  final s = S.of(context);
   final res = await showDialog<bool>(
     context: context,
     builder: (ctx) => AlertDialog(
       content: Text(message),
       actions: [
-        TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Bekor qilish')),
-        FilledButton(onPressed: () => Navigator.pop(ctx, true), child: Text(ok)),
+        TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(s.cancel)),
+        FilledButton(onPressed: () => Navigator.pop(ctx, true), child: Text(ok ?? s.yes)),
       ],
     ),
   );
@@ -43,13 +46,11 @@ class SectionLabel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Padding(
-        padding: const EdgeInsets.fromLTRB(4, 20, 4, 8),
-        child: Text(
-          text.toUpperCase(),
-          style: Theme.of(context).textTheme.labelMedium?.copyWith(
-                color: Theme.of(context).colorScheme.onSurfaceVariant,
-                letterSpacing: 0.8,
-              ),
-        ),
-      );
+    padding: const EdgeInsets.fromLTRB(4, 20, 4, 8),
+    child: Text(
+      text.toUpperCase(),
+      style: Theme.of(context).textTheme.labelMedium
+          ?.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant, letterSpacing: 0.8),
+    ),
+  );
 }
