@@ -119,9 +119,10 @@ void main() {
     final app = controller();
     await app.init();
     await app.setSoundType(SoundType.bowl);
-    await app.updateSettings((s) => s.copyWith(haptic: false));
+    await app.updateSettings((s) => s.copyWith(haptic: false, theme: ThemeChoice.dark));
     final loaded = await repo.loadSettings();
     expect(loaded.soundType, SoundType.bowl);
     expect(loaded.haptic, isFalse);
+    expect(loaded.theme, ThemeChoice.dark);
   });
 }

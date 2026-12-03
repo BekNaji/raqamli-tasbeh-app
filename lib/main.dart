@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 import 'data/hive_repository.dart';
+import 'data/models.dart';
 import 'services/feedback.dart';
 import 'state/app_controller.dart';
 import 'ui/home_shell.dart';
@@ -93,12 +94,22 @@ class TasbehApp extends StatelessWidget {
   Widget build(BuildContext context) {
     return ChangeNotifierProvider.value(
       value: controller,
-      child: MaterialApp(
-        title: 'Raqamli Tasbeh',
-        debugShowCheckedModeBanner: false,
-        theme: buildTheme(Brightness.light),
-        darkTheme: buildTheme(Brightness.dark),
-        home: const HomeShell(),
+      // Faqat mavzu o'zgarganda MaterialApp qayta quriladi
+      child: Selector<AppController, ThemeChoice>(
+        selector: (_, app) => app.settings.theme,
+        builder: (context, theme, child) => MaterialApp(
+          title: 'Raqamli Tasbeh',
+          debugShowCheckedModeBanner: false,
+          theme: buildTheme(Brightness.light),
+          darkTheme: buildTheme(Brightness.dark),
+          themeMode: switch (theme) {
+            ThemeChoice.system => ThemeMode.system,
+            ThemeChoice.light => ThemeMode.light,
+            ThemeChoice.dark => ThemeMode.dark,
+          },
+          home: child,
+        ),
+        child: const HomeShell(),
       ),
     );
   }

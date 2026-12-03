@@ -19,6 +19,17 @@ class SettingsScreen extends StatelessWidget {
       body: ListView(
         padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
         children: [
+          const SectionLabel('Mavzu'),
+          SegmentedButton<ThemeChoice>(
+            showSelectedIcon: false,
+            segments: const [
+              ButtonSegment(value: ThemeChoice.system, icon: Icon(Icons.brightness_auto), label: Text('Tizim')),
+              ButtonSegment(value: ThemeChoice.light, icon: Icon(Icons.light_mode), label: Text("Yorug'")),
+              ButtonSegment(value: ThemeChoice.dark, icon: Icon(Icons.dark_mode), label: Text("Qorong'i")),
+            ],
+            selected: {s.theme},
+            onSelectionChanged: (v) => app.updateSettings((s) => s.copyWith(theme: v.first)),
+          ),
           const SectionLabel("Ko'rinish va effektlar"),
           Card(
             child: Column(

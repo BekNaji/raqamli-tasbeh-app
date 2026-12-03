@@ -102,12 +102,25 @@ enum SoundType {
   static SoundType parse(Object? v) => values.firstWhere((t) => t.name == v, orElse: () => wood);
 }
 
+/// Ilova mavzusi: tizimga ergashadi yoki doim yorug' / qorong'i.
+enum ThemeChoice {
+  system('Tizim'),
+  light("Yorug'"),
+  dark("Qorong'i");
+
+  const ThemeChoice(this.label);
+  final String label;
+
+  static ThemeChoice parse(Object? v) => values.firstWhere((t) => t.name == v, orElse: () => system);
+}
+
 class AppSettings {
   const AppSettings({
     this.reading = true,
     this.sound = true,
     this.haptic = true,
     this.soundType = SoundType.wood,
+    this.theme = ThemeChoice.system,
     this.activeNotebookId,
   });
 
@@ -115,6 +128,7 @@ class AppSettings {
   final bool sound;
   final bool haptic;
   final SoundType soundType;
+  final ThemeChoice theme;
   final int? activeNotebookId;
 
   AppSettings copyWith({
@@ -122,6 +136,7 @@ class AppSettings {
     bool? sound,
     bool? haptic,
     SoundType? soundType,
+    ThemeChoice? theme,
     int? Function()? activeNotebookId, // null ni ham berish uchun funksiya
   }) =>
       AppSettings(
@@ -129,6 +144,7 @@ class AppSettings {
         sound: sound ?? this.sound,
         haptic: haptic ?? this.haptic,
         soundType: soundType ?? this.soundType,
+        theme: theme ?? this.theme,
         activeNotebookId: activeNotebookId != null ? activeNotebookId() : this.activeNotebookId,
       );
 
@@ -137,6 +153,7 @@ class AppSettings {
         'sound': sound,
         'haptic': haptic,
         'sound_type': soundType.name,
+        'theme': theme.name,
         'active_notebook_id': activeNotebookId,
       };
 
@@ -145,6 +162,7 @@ class AppSettings {
         sound: j['sound'] as bool? ?? true,
         haptic: j['haptic'] as bool? ?? true,
         soundType: SoundType.parse(j['sound_type']),
+        theme: ThemeChoice.parse(j['theme']),
         activeNotebookId: j['active_notebook_id'] as int?,
       );
 }
