@@ -300,8 +300,8 @@ class _Empty extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Icon(Icons.menu_book_outlined, size: 56),
-            const SizedBox(height: 12),
+            Image.asset('assets/images/logo.png', width: 96, height: 96),
+            const SizedBox(height: 16),
             const Text("Hali daftar yo'q", style: TextStyle(fontSize: 18, fontWeight: FontWeight.w600)),
             const SizedBox(height: 4),
             const Text('Zikr va maqsadni tanlab, birinchi daftaringizni yarating', textAlign: TextAlign.center),

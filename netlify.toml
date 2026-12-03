@@ -1,0 +1,23 @@
+# Netlify Flutter'ni o'zi o'rnatib, web versiyani quradi.
+# Netlify formasidagi Build command / Publish directory maydonlarini bo'sh qoldiring.
+[build]
+  publish = "build/web"
+  command = """
+    if [ ! -x flutter/bin/flutter ]; then
+      git clone --depth 1 -b 3.50.1 https://github.com/flutter/flutter.git flutter
+    fi
+    flutter/bin/flutter config --no-analytics --enable-web
+    flutter/bin/flutter pub get
+    flutter/bin/flutter build web --release
+  """
+
+# Yangi versiya chiqqanda brauzer eski kodni ushlab qolmasin
+[[headers]]
+  for = "/index.html"
+  [headers.values]
+    Cache-Control = "no-cache"
+
+[[headers]]
+  for = "/flutter_service_worker.js"
+  [headers.values]
+    Cache-Control = "no-cache"

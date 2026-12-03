@@ -64,6 +64,18 @@ class SettingsScreen extends StatelessWidget {
               onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const DhikrsScreen())),
             ),
           ),
+          const SizedBox(height: 32),
+          Column(
+            children: [
+              Image.asset('assets/images/logo.png', width: 56, height: 56),
+              const SizedBox(height: 8),
+              Text('Raqamli Tasbeh', style: Theme.of(context).textTheme.titleSmall),
+              Text(
+                "Ma'lumotlar faqat shu qurilmada saqlanadi",
+                style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant, fontSize: 12),
+              ),
+            ],
+          ),
         ],
       ),
     );

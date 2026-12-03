@@ -46,3 +46,6 @@ app.*.map.json
 
 # Widget Preview related
 .widget_preview/
+
+# Netlify build paytida yuklanadigan Flutter SDK
+/flutter/
