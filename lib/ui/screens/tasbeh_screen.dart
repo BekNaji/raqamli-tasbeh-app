@@ -19,18 +19,56 @@ class TasbehScreen extends StatefulWidget {
   State<TasbehScreen> createState() => _TasbehScreenState();
 }
 
-class _TasbehScreenState extends State<TasbehScreen> with SingleTickerProviderStateMixin {
-  late final _pulse = AnimationController(vsync: this, duration: const Duration(milliseconds: 140));
+const _gold = Color(0xFFE8B94A);
+const _rippleLife = Duration(milliseconds: 650);
+const _bigRippleLife = Duration(milliseconds: 1100);
+
+class _Ripple {
+  _Ripple(this.start, {required this.big});
+  final Duration start;
+  final bool big;
+}
+
+class _TasbehScreenState extends State<TasbehScreen> with TickerProviderStateMixin {
+  // Halqaning "bosilish" tebranishi; aylana tugaganda kuchliroq
+  late final _pulse = AnimationController(vsync: this, duration: const Duration(milliseconds: 160));
+  double _pulseDepth = 0.05;
+
+  // Har bosishda halqadan tarqaladigan to'lqinlar — bitta ticker, setState'siz
+  late final _ticker = createTicker(_onTick);
+  final _ripples = <_Ripple>[];
+  final _rippleClock = ValueNotifier<Duration>(Duration.zero);
 
   @override
   void dispose() {
+    _ticker.dispose();
     _pulse.dispose();
+    _rippleClock.dispose();
     super.dispose();
+  }
+
+  void _onTick(Duration t) {
+    _ripples.removeWhere((r) => t - r.start > (r.big ? _bigRippleLife : _rippleLife));
+    _rippleClock.value = t;
+    if (_ripples.isEmpty) _ticker.stop();
   }
 
   void _tap(AppController app) {
     app.tap();
+    final nb = app.activeNotebook;
+    final lapDone = nb != null && nb.count > 0 && nb.count % nb.target == 0;
+
+    _pulseDepth = lapDone ? 0.1 : 0.05;
     _pulse.forward(from: 0);
+
+    if (MediaQuery.disableAnimationsOf(context)) return;
+    if (!_ticker.isActive) {
+      _rippleClock.value = Duration.zero;
+      _ticker.start();
+    }
+    final now = _rippleClock.value;
+    _ripples.add(_Ripple(now, big: false));
+    if (lapDone) _ripples.add(_Ripple(now, big: true));
   }
 
   @override
@@ -55,13 +93,41 @@ class _TasbehScreenState extends State<TasbehScreen> with SingleTickerProviderSt
             child: GestureDetector(
               behavior: HitTestBehavior.opaque,
               onTapDown: (_) => _tap(app),
-              child: Center(
-                child: AnimatedBuilder(
-                  animation: _pulse,
-                  builder: (context, child) =>
-                      Transform.scale(scale: 1 - 0.04 * sin(pi * _pulse.value), child: child),
-                  child: _CounterRing(current: p.current, target: nb.target, fraction: p.fraction),
-                ),
+              child: LayoutBuilder(
+                builder: (context, c) {
+                  final size = min(min(c.maxWidth, c.maxHeight) * 0.78, 320.0);
+                  return Stack(
+                    alignment: Alignment.center,
+                    children: [
+                      Positioned.fill(
+                        child: RepaintBoundary(
+                          child: CustomPaint(
+                            painter: _RipplePainter(
+                              clock: _rippleClock,
+                              ripples: _ripples,
+                              radius: size / 2,
+                              color: scheme.primary,
+                            ),
+                          ),
+                        ),
+                      ),
+                      AnimatedBuilder(
+                        animation: _pulse,
+                        builder: (context, child) => Transform.scale(
+                          scale: 1 - _pulseDepth * sin(pi * Curves.easeOut.transform(_pulse.value)),
+                          child: child,
+                        ),
+                        child: _CounterRing(
+                          size: size,
+                          cycle: (nb.count - 1) ~/ nb.target,
+                          current: p.current,
+                          target: nb.target,
+                          fraction: p.fraction,
+                        ),
+                      ),
+                    ],
+                  );
+                },
               ),
             ),
           ),
@@ -205,8 +271,16 @@ class _DhikrHeader extends StatelessWidget {
 }
 
 class _CounterRing extends StatelessWidget {
-  const _CounterRing({required this.current, required this.target, required this.fraction});
+  const _CounterRing({
+    required this.size,
+    required this.cycle,
+    required this.current,
+    required this.target,
+    required this.fraction,
+  });
 
+  final double size;
+  final int cycle;
   final int current;
   final int target;
   final double fraction;
@@ -214,23 +288,50 @@ class _CounterRing extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    return LayoutBuilder(
-      builder: (context, c) {
-        final size = min(min(c.maxWidth, c.maxHeight) * 0.85, 320.0);
-        return SizedBox.square(
-          dimension: size,
-          child: CustomPaint(
-            painter: _RingPainter(
-              fraction: fraction,
-              track: scheme.surfaceContainerHighest,
-              color: scheme.primary,
-              fill: scheme.primaryContainer.withValues(alpha: 0.35),
-            ),
-            child: Center(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  FittedBox(
+    return SizedBox.square(
+      dimension: size,
+      // Progress yoyi yangi qiymatga silliq yetib boradi; yangi aylanada boshidan (animatsiyasiz)
+      child: TweenAnimationBuilder<double>(
+        key: ValueKey(cycle),
+        tween: Tween(begin: fraction, end: fraction),
+        duration: const Duration(milliseconds: 220),
+        curve: Curves.easeOutCubic,
+        builder: (context, f, child) => CustomPaint(
+          painter: _RingPainter(
+            fraction: f,
+            track: scheme.surfaceContainerHighest,
+            color: scheme.primary,
+            fill: scheme.primaryContainer.withValues(alpha: 0.35),
+            bead: _gold,
+          ),
+          child: child,
+        ),
+        child: Center(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              SizedBox(
+                height: size * 0.36,
+                child: AnimatedSwitcher(
+                  duration: const Duration(milliseconds: 200),
+                  switchInCurve: Curves.easeOutBack,
+                  switchOutCurve: Curves.easeIn,
+                  // Yangi raqam pastdan kattalashib chiqadi, eskisi yuqoriga ketib so'nadi
+                  transitionBuilder: (child, anim) {
+                    final incoming = child.key == ValueKey(current);
+                    return FadeTransition(
+                      opacity: anim,
+                      child: SlideTransition(
+                        position: Tween(begin: Offset(0, incoming ? 0.25 : -0.25), end: Offset.zero).animate(anim),
+                        child: ScaleTransition(
+                          scale: Tween(begin: incoming ? 0.6 : 1.0, end: 1.0).animate(anim),
+                          child: child,
+                        ),
+                      ),
+                    );
+                  },
+                  child: FittedBox(
+                    key: ValueKey(current),
                     child: Text(
                       '$current',
                       style: TextStyle(
@@ -241,24 +342,65 @@ class _CounterRing extends StatelessWidget {
                       ),
                     ),
                   ),
-                  Text('/ $target', style: TextStyle(fontSize: size * 0.07, color: scheme.onSurfaceVariant)),
-                ],
+                ),
               ),
-            ),
+              Text(
+                '/ $target',
+                style: TextStyle(fontSize: size * 0.07, color: scheme.onSurfaceVariant),
+              ),
+            ],
           ),
-        );
-      },
+        ),
+      ),
     );
   }
 }
 
+/// Halqa chetidan tashqariga tarqaluvchi to'lqinlar; aylana tugaganda — katta oltin to'lqin.
+class _RipplePainter extends CustomPainter {
+  _RipplePainter({required this.clock, required this.ripples, required this.radius, required this.color})
+    : super(repaint: clock);
+
+  final ValueNotifier<Duration> clock;
+  final List<_Ripple> ripples;
+  final double radius;
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final center = size.center(Offset.zero);
+    final now = clock.value;
+    for (final r in ripples) {
+      final life = r.big ? _bigRippleLife : _rippleLife;
+      final t = ((now - r.start).inMicroseconds / life.inMicroseconds).clamp(0.0, 1.0);
+      final e = Curves.easeOutCubic.transform(t);
+      final grow = r.big ? 0.55 : 0.22;
+      final paint = Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = radius * (r.big ? 0.06 : 0.035) * (1 - t)
+        ..color = (r.big ? _gold : color).withValues(alpha: (r.big ? 0.8 : 0.45) * (1 - t));
+      canvas.drawCircle(center, radius * (1 + grow * e), paint);
+    }
+  }
+
+  @override
+  bool shouldRepaint(_RipplePainter old) => old.radius != radius || old.color != color;
+}
+
 class _RingPainter extends CustomPainter {
-  _RingPainter({required this.fraction, required this.track, required this.color, required this.fill});
+  _RingPainter({
+    required this.fraction,
+    required this.track,
+    required this.color,
+    required this.fill,
+    required this.bead,
+  });
 
   final double fraction;
   final Color track;
   final Color color;
   final Color fill;
+  final Color bead;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -279,12 +421,17 @@ class _RingPainter extends CustomPainter {
         false,
         paint..color = color,
       );
+      // Yoy uchidagi oltin donacha — tasbeh donasi siljiyotgandek
+      final a = -pi / 2 + 2 * pi * fraction;
+      final p = center + Offset(cos(a), sin(a)) * radius;
+      canvas.drawCircle(p, stroke * 0.95, Paint()..color = bead);
+      canvas.drawCircle(p, stroke * 0.4, Paint()..color = Colors.white.withValues(alpha: 0.55));
     }
   }
 
   @override
   bool shouldRepaint(_RingPainter old) =>
-      old.fraction != fraction || old.color != color || old.track != track || old.fill != fill;
+      old.fraction != fraction || old.color != color || old.track != track || old.fill != fill || old.bead != bead;
 }
 
 class _Empty extends StatelessWidget {
