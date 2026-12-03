@@ -41,10 +41,29 @@
   <!-- Favicon -->
   <link rel="icon" type="image/png" href="favicon.png"/>
 
+  <meta name="theme-color" content="#2E7D5B">
   <title>Raqamli Tasbeh</title>
   <link rel="manifest" href="manifest.json">
+  <style>
+    /* Flutter yuklanguncha oq ekran o'rniga yashil splash */
+    html, body { margin: 0; height: 100%; background: #2E7D5B; }
+    #splash {
+      position: fixed; inset: 0; display: flex; flex-direction: column;
+      align-items: center; justify-content: center; gap: 28px;
+      background: #2E7D5B; transition: opacity .25s ease;
+    }
+    #splash img { width: 120px; height: 120px; }
+    #splash .spin {
+      width: 28px; height: 28px; border-radius: 50%;
+      border: 3px solid rgba(244, 236, 210, .3); border-top-color: #F4ECD2;
+      animation: spin .9s linear infinite;
+    }
+    #splash.hide { opacity: 0; pointer-events: none; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+  </style>
 </head>
 <body>
+  <div id="splash"><img src="splash.png" alt="Raqamli Tasbeh"><div class="spin"></div></div>
   <!--
     You can customize the "flutter_bootstrap.js" script.
     This is useful to provide a custom configuration to the Flutter loader

@@ -41,7 +41,20 @@ void main() {
   Directory('assets/images').createSync(recursive: true);
   _png('assets/images/logo.png', render(512, rounded: true));
 
-  stdout.writeln('OK: ${android.length + iosSizes.length + 6} ta rasm');
+  // Splash (ochilish ekrani): fonsiz belgi, yashil fon ustida markazda turadi
+  _png('assets/images/splash.png', render(360, background: false));
+  _png('web/splash.png', render(360, background: false));
+  const splashDp = 120;
+  const androidScale = {'mdpi': 1.0, 'hdpi': 1.5, 'xhdpi': 2.0, 'xxhdpi': 3.0, 'xxxhdpi': 4.0};
+  androidScale.forEach((dpi, k) {
+    _png('android/app/src/main/res/drawable-$dpi/splash.png', render((splashDp * k).round(), background: false));
+  });
+  const ios = {'LaunchImage.png': 1, 'LaunchImage@2x.png': 2, 'LaunchImage@3x.png': 3};
+  ios.forEach((name, k) {
+    _png('ios/Runner/Assets.xcassets/LaunchImage.imageset/$name', render(splashDp * k, background: false));
+  });
+
+  stdout.writeln('OK: ${android.length + iosSizes.length + 8 + androidScale.length + ios.length} ta rasm');
 }
 
 // ---------- Shakllar (birlik koordinatalarda, 0..1, y pastga) ----------
@@ -58,7 +71,8 @@ double _roundRect(double x, double y, double x0, double y0, double x1, double y1
 const ringCy = 0.44, ringR = 0.27, slots = 21;
 
 /// Rasmni chizadi. [scale] < 1 — maskable ikonkalar uchun mazmunni markazga kichraytiradi.
-Float64List render(int size, {required bool rounded, double scale = 1}) {
+/// [background] false bo'lsa — faqat belgi, shaffof fonda (splash uchun).
+Float64List render(int size, {bool rounded = false, double scale = 1, bool background = true}) {
   final px = Float64List(size * size * 4);
   final beads = [
     for (var i = 1; i < slots; i++)
@@ -70,9 +84,18 @@ Float64List render(int size, {required bool rounded, double scale = 1}) {
       final u = (pxI + 0.5) / size, v = (py + 0.5) / size;
       // Fon: piksel koordinatasida (masshtabsiz)
       final bgD = rounded ? _roundRect(u, v, 0, 0, 1, 1, 0.22) : -1.0;
-      var a = _cov(bgD, size, 1);
-      if (a <= 0) continue;
-      Rgb c = _mix(bgTop, bgBottom, v);
+      var a = background ? _cov(bgD, size, 1) : 0.0;
+      if (background && a <= 0) continue;
+      Rgb c = background ? _mix(bgTop, bgBottom, v) : cream;
+      // Shaffof fonda: rang va alfa qatlamlab yig'iladi ("over" operatori)
+      Rgb layer(Rgb base, Rgb top, double l) {
+        if (background) return _over(base, top, l);
+        final na = a + l * (1 - a);
+        if (na <= 0) return base;
+        final w = l / na;
+        a = na;
+        return _mix(base, top, w);
+      }
 
       // Mazmun: masshtablangan koordinatada
       final x = (u - 0.5) / scale + 0.5, y = (v - 0.5) / scale + 0.5;
@@ -80,18 +103,18 @@ Float64List render(int size, {required bool rounded, double scale = 1}) {
       for (final b in beads) {
         beadD = min(beadD, _circle(x, y, b.$1, b.$2, 0.032));
       }
-      c = _over(c, cream, _cov(beadD, size, scale));
+      c = layer(c, cream, _cov(beadD, size, scale));
 
       // Katta donacha, ip va popuk
       final big = _circle(x, y, 0.5, ringCy + ringR, 0.052);
       final cord = _roundRect(x, y, 0.492, ringCy + ringR, 0.508, 0.82, 0.008);
       final knot = _circle(x, y, 0.5, 0.815, 0.024);
       final tassel = _roundRect(x, y, 0.468, 0.83, 0.532, 0.93, 0.022);
-      c = _over(c, gold, _cov(min(min(big, cord), min(knot, tassel)), size, scale));
+      c = layer(c, gold, _cov(min(min(big, cord), min(knot, tassel)), size, scale));
 
       // Hilol: katta doiradan siljigan doira ayiriladi
       final moon = max(_circle(x, y, 0.5, ringCy, 0.115), -_circle(x, y, 0.548, ringCy - 0.03, 0.098));
-      c = _over(c, gold, _cov(moon, size, scale));
+      c = layer(c, gold, _cov(moon, size, scale));
 
       final o = (py * size + pxI) * 4;
       px[o] = c.$1;
